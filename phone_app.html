@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#17172b">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <meta name="description" content="Play quizzes, join live Multiplayer games, create quizzes, and manage your account from your phone.">
+    <link rel="manifest" href="/phone-app/manifest.webmanifest">
+    <link rel="icon" href="/phone-app/brand-icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/phone-app/brand-icon.svg">
+    <link rel="stylesheet" href="/phone-app/assets/phone_app.css">
+    <script>
+      window.QUIZ_UI_TRANSLATIONS = {{ ui_translations|tojson }};
+      window.QUIZ_PHONE_TRANSLATIONS = {{ phone_app_translations|tojson }};
+    </script>
+    <title>Quiz Maker</title>
+  </head>
+  <body data-bot-access="{{ 'true' if is_admin else 'false' }}"
+        data-account-username="{{ account_username }}">
+    <header class="app-header">
+      <a class="brand" href="/">
+        <span class="brand-icon" aria-hidden="true">{{ site_ui.brand_icon }}</span>
+        <span><strong>Quiz Maker</strong><small data-i18n="phone_app_label">PHONE APP</small></span>
+      </a>
+      <button id="installButton" class="install-button" type="button" data-i18n="phone_install" hidden>Install app</button>
+    </header>
+
+    <main>
+      <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+      <div id="announcementStack" class="announcement-stack" aria-live="polite"></div>
+      <div id="moderationFlash" class="moderation-flash" role="alert" aria-live="assertive" hidden>
+        <section class="moderation-flash-card">
+          <h2 id="moderationFlashMessage"></h2>
+          <p id="moderationFlashReason"></p>
+          <p>You will be taken to the sign-in page shortly.</p>
+        </section>
+      </div>
+      <section id="deviceBanner" class="device-banner" aria-live="polite">
+        <span id="deviceIcon" class="device-icon" aria-hidden="true">⌁</span>
+        <div class="device-copy">
+          <p class="eyebrow" data-i18n="phone_device_check">DEVICE CHECK</p>
+          <h2 id="deviceTitle" data-i18n="phone_checking_device">Checking this device…</h2>
+          <p id="deviceMessage" data-i18n="phone_preparing">Preparing the phone experience.</p>
+        </div>
+        <div class="share-control">
+          <label for="phoneAppLink" data-i18n="phone_app_link">Phone app link</label>
+          <div class="share-row">
+            <input id="phoneAppLink" type="url" readonly>
+            <button id="copyPhoneLink" class="quiet-button" type="button" data-i18n="phone_copy_link">Copy link</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="page-section active" id="homePage">
+        <div class="welcome-card">
+          <p class="eyebrow" data-i18n="phone_control_center">YOUR CONTROL CENTER</p>
+          <h1><span data-i18n="phone_greeting">Hi,</span> {{ account_username }}</h1>
+          <p data-i18n="phone_home_intro">Explore quizzes, create something new, and manage your account from one phone-friendly home.</p>
+        </div>
+        <section class="account-card" aria-labelledby="accountTitle">
+          <div class="account-avatar" aria-hidden="true">{{ account_username[:1]|upper }}</div>
+          <div class="account-details">
+            <p class="eyebrow" data-i18n="phone_account_info">ACCOUNT INFO</p>
+            <h2 id="accountTitle">{{ account_username }}</h2>
+            <p>{{ account_role.replace('_', ' ')|title }} <span data-i18n="phone_account_suffix">account</span></p>
+          </div>
+          <div class="account-balance">
+            <small data-i18n="phone_coin_balance">COIN BALANCE</small>
+            <strong>🪙 {{ wallet_coins }}</strong>
+          </div>
+          <div class="account-actions">
+            <a href="{{ url_for('options_page') }}" data-i18n="phone_preferences">Preferences</a>
+            <form method="POST" action="{{ url_for('logout') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button type="submit" data-i18n="nav_sign_out">Sign out</button>
+            </form>
+          </div>
+        </section>
+        <div class="quick-links">
+          <a class="quick-link" href="/">
+            <span class="quick-icon" aria-hidden="true">{{ site_ui.icons.quizzes }}</span>
+            <span><strong data-i18n="phone_browse_quizzes">Browse and play quizzes</strong><small data-i18n="phone_open_full_quiz">Open the full Quiz Maker in this app</small></span>
+            <span class="arrow" aria-hidden="true">›</span>
+          </a>
+          <a class="quick-link" href="{{ url_for('Multiplayer_page') }}">
+            <span class="quick-icon" aria-hidden="true">{{ site_ui.icons.multiplayer }}</span>
+            <span><strong data-i18n="nav_multiplayer">Multiplayer</strong><small data-i18n="phone_multiplayer_intro">Join a live quiz or host one for your group</small></span>
+            <span class="arrow" aria-hidden="true">›</span>
+          </a>
+          {% if can_create_quizzes %}
+          <a class="quick-link" href="{{ url_for('create_quiz_page') }}">
+            <span class="quick-icon create" aria-hidden="true">{{ site_ui.icons.create }}</span>
+            <span><strong data-i18n="phone_create_quiz">Create a quiz</strong><small data-i18n="phone_complete_editor">Use the complete quiz editor</small></span>
+            <span class="arrow" aria-hidden="true">›</span>
+          </a>
+          {% endif %}
+          <a class="quick-link" href="{{ url_for('groups_page') }}">
+            <span class="quick-icon groups" aria-hidden="true">{{ site_ui.icons.groups }}</span>
+            <span><strong data-i18n="phone_groups">Quiz groups</strong><small data-i18n="phone_browse_groups">Browse quizzes by group</small></span>
+            <span class="arrow" aria-hidden="true">›</span>
+          </a>
+          <a class="quick-link" href="{{ url_for('leaderboard') }}">
+            <span class="quick-icon leaderboard" aria-hidden="true">{{ site_ui.icons.leaderboard }}</span>
+            <span><strong data-i18n="nav_leaderboard">Leaderboard</strong><small data-i18n="phone_saved_scores">See saved quiz results</small></span>
+            <span class="arrow" aria-hidden="true">›</span>
+          </a>
+          {% if is_admin %}
+          <a class="quick-link" href="/afk-bot">
+            <span class="quick-icon bot" aria-hidden="true">{{ site_ui.icons.bots }}</span>
+            <span><strong data-i18n="phone_bot_controls">Admin bot controls</strong><small data-i18n="phone_manage_bots">Manage profiles and server connections</small></span>
+            <span class="arrow" aria-hidden="true">›</span>
+          </a>
+          {% endif %}
+          <a class="quick-link" href="/shop">
+            <span class="quick-icon shop" aria-hidden="true">{{ site_ui.icons.shop }}</span>
+            <span><strong data-i18n="phone_coin_shop">Coin Shop</strong><small>{{ wallet_coins }} <span data-i18n="phone_theme_avatar_shop">coins · themes and avatars</span></small></span>
+            <span class="arrow" aria-hidden="true">›</span>
+          </a>
+        </div>
+        {% if is_admin %}
+        <div class="section-heading">
+          <div><p class="eyebrow" data-i18n="phone_main_bot">MAIN BOT</p><h2 data-i18n="phone_connection_status">Connection status</h2></div>
+          <button id="refreshButton" class="quiet-button" type="button" data-i18n="phone_refresh">Refresh</button>
+        </div>
+        <article class="status-card">
+          <div class="status-row">
+            <span id="mainStatusDot" class="status-dot"></span>
+            <div><strong id="mainStatus" data-i18n="phone_checking">Checking…</strong><small id="mainServer" data-i18n="phone_loading_server">Loading server</small></div>
+          </div>
+          <p id="mainUsername" class="muted-text"></p>
+          <p class="small-note" data-i18n="phone_main_bot_note">The main bot uses the settings saved on the host PC. Open the full bot panel to edit settings before starting it.</p>
+        </article>
+        <div class="section-heading"><div><p class="eyebrow" data-i18n="phone_recent_activity">RECENT ACTIVITY</p><h2 data-i18n="phone_bot_log">Bot log</h2></div></div>
+        <div id="activityLog" class="activity-log" role="log" aria-live="polite">
+          <p class="muted-text"><span data-i18n="phone_connecting">Connecting</span>…</p>
+        </div>
+        {% endif %}
+      </section>
+
+      {% if is_admin %}
+      <section class="page-section" id="botsPage">
+        <div class="section-heading page-title">
+          <div><p class="eyebrow" data-i18n="phone_saved_profiles">SHARED BOT PROFILES</p><h1 data-i18n="phone_bots_title">AFK Bots</h1></div>
+          <span id="capacity" class="capacity" data-i18n="phone_capacity_loading">Loading…</span>
+        </div>
+        <p class="intro-text" data-i18n="phone_profiles_intro">Profiles are shared with the host PC. Bots only connect after you tap Start. Up to 15 bots can run at once, including the main bot.</p>
+
+        <form id="profileForm" class="form-card">
+          <h2 data-i18n="phone_add_profile">Add a bot profile</h2>
+          <label><span data-i18n="phone_bot_username">Bot username</span>
+            <input id="usernameInput" name="username" maxlength="32" autocomplete="off" required>
+          </label>
+          <label><span data-i18n="phone_server_address">Server address</span>
+            <input id="serverInput" name="server" placeholder="play.example.net:25565" autocomplete="url" required>
+          </label>
+          <label><span data-i18n="phone_auth_password">AuthMe password</span> <span class="optional" data-i18n="phone_optional">(optional)</span>
+            <input id="passwordInput" name="password" type="password" autocomplete="new-password">
+          </label>
+          <label><span data-i18n="phone_walking_mode">Walking mode</span>
+            <select id="walkingInput" name="walkingMode">
+              <option value="off" data-i18n="phone_walking_off">Off</option>
+              <option value="micro" data-i18n="phone_walking_micro">Occasional short steps</option>
+              <option value="circle" data-i18n="phone_walking_circle">Circle walk</option>
+            </select>
+          </label>
+          <div id="circleFields" class="circle-fields" hidden>
+            <label><span data-i18n="phone_circle_radius">Circle radius (blocks)</span>
+              <input id="radiusInput" name="walkRadius" type="number" min="1" max="16" value="4">
+            </label>
+            <label><span data-i18n="phone_step_interval">Step interval (seconds)</span>
+              <input id="intervalInput" name="walkIntervalSeconds" type="number" min="1" max="30" value="3">
+            </label>
+          </div>
+          <button class="primary-button" type="submit" data-i18n="phone_save_offline">Save offline profile</button>
+          <p class="small-note" data-i18n="phone_password_note">Passwords are stored on the host PC. Only add profiles for servers you’re allowed to use.</p>
+        </form>
+
+        <div class="section-heading"><div><p class="eyebrow" data-i18n="phone_saved_profiles">SAVED PROFILES</p><h2 data-i18n="phone_your_bots">Your bots</h2></div></div>
+        <div id="profilesList" class="profiles-list"><p class="muted-text" data-i18n="phone_loading_profiles">Loading profiles…</p></div>
+      </section>
+      {% endif %}
+
+      <section class="page-section" id="desktopPage">
+        <p class="eyebrow" data-i18n="phone_full_pc_control">FULL PC CONTROL</p>
+        <h1 data-i18n="phone_connect_pc">Connect to your PC</h1>
+        <div class="safety-card">
+          <strong data-i18n="{% if is_admin %}phone_safety_admin{% else %}phone_safety_player{% endif %}">{% if is_admin %}This app includes Quiz Maker and Admin-only bot controls—not Windows desktop control.{% else %}Use the full Quiz Maker here. Bot controls are available only to Admin and Owner accounts.{% endif %}</strong>
+          <p data-i18n="phone_rustdesk_note">For your whole PC screen, mouse, and keyboard, use RustDesk on your PC and phone. Keep it set to ask for approval on the PC each session; don’t enable unattended access.</p>
+          <a class="primary-button external-link" href="https://rustdesk.com/download/" target="_blank" rel="noopener noreferrer" data-i18n="phone_get_rustdesk">Get RustDesk from its official site</a>
+        </div>
+        <div class="steps-card">
+          <h2 data-i18n="phone_install_heading">Install this app on your phone</h2>
+          <ol>
+            <li data-i18n="phone_android_steps"><strong>Android:</strong> open this page in Chrome and choose <em>Install app</em> from the menu.</li>
+            <li data-i18n="phone_iphone_steps"><strong>iPhone:</strong> open this page in Safari, tap Share, then <em>Add to Home Screen</em>.</li>
+          </ol>
+          <p class="small-note" data-i18n="phone_host_note">The host PC must stay on and connected to the internet for remote bot controls. You must sign in to Quiz Maker first.</p>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Phone app pages">
+      <button type="button" class="nav-button active" data-page="homePage"><span aria-hidden="true">{{ site_ui.icons.home }}</span><span data-i18n="phone_home">Home</span></button>
+      <a class="nav-button" href="/"><span aria-hidden="true">{{ site_ui.icons.quizzes }}</span><span data-i18n="nav_quizzes">Quizzes</span></a>
+      <a class="nav-button" href="{{ url_for('change_log_page') }}"><span aria-hidden="true">📋</span><span data-i18n="phone_updates">Updates</span></a>
+      <a class="nav-button" href="{{ url_for('groups_page') }}"><span aria-hidden="true">{{ site_ui.icons.groups }}</span><span data-i18n="nav_groups">Groups</span></a>
+      {% if is_admin %}
+      <button type="button" class="nav-button" data-page="botsPage"><span aria-hidden="true">{{ site_ui.icons.bots }}</span><span data-i18n="phone_bots_title">Bots</span></button>
+      {% endif %}
+      <a class="nav-button" href="{{ url_for('options_page') }}"><span aria-hidden="true">{{ site_ui.icons.account }}</span><span data-i18n="phone_settings">Settings</span></a>
+      <button type="button" class="nav-button" data-page="desktopPage"><span aria-hidden="true">{{ site_ui.icons.desktop }}</span><span data-i18n="phone_my_pc">My PC</span></button>
+    </nav>
+
+    <script src="/phone-app/assets/phone_app.js" defer></script>
+  </body>
+</html>
